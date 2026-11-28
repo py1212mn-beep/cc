@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة تجربة وشرح حفظ البيانات في Firebase</title>
+    <!-- تحميل Tailwind CSS للتصميم العصري المتجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- خط Cairo للغة العربية و Fira Code للأكواد -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        firebase: {
+                            amber: '#FFA000',
+                            orange: '#F57C00',
+                            yellow: '#FFCA28',
+                            navy: '#1B3A57'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- شريط التنقل العلوي -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <!-- أيقونة Firebase SVG -->
+                <div class="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center border border-amber-200 shadow-inner">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                        <path d="M3.89 15.672L6.255 3.437c.11-.57.882-.706 1.184-.208l2.533 4.184-6.082 8.26z" fill="#FFA000"/>
+                        <path d="M16.794 7.394l-2.31-2.203c-.33-.315-.863-.29-1.161.054L3.89 15.672l12.904-8.278z" fill="#F57C00"/>
+                        <path d="M13.913 18.895l5.95-3.328c.462-.258.698-.792.573-1.306l-2.642-6.867L3.89 15.672l8.532 4.773c.463.259 1.028.259 1.491 0z" fill="#FFCA28"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold text-slate-900">مختبر شرح وحفظ بيانات Firebase</h1>
+                    <p class="text-xs text-slate-500">تطبيق عملي لتجربة Firestore ومقارنة أنواع التخزين</p>
+                </div>
+            </div>
+
+            <!-- مؤشر حالة الاتصال ومعرف المستخدم -->
+            <div class="flex flex-wrap items-center gap-3 bg-slate-100 px-4 py-2 rounded-xl border border-slate-200 text-xs">
+                <div class="flex items-center gap-2">
+                    <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span id="status-text" class="font-bold text-slate-700">جاري الاتصال...</span>
+                </div>
+                <span class="text-slate-300">|</span>
+                <div class="flex items-center gap-1">
+                    <span class="text-slate-500">معرّف الجلسة (UID):</span>
+                    <code id="user-id-display" class="bg-white px-2 py-0.5 rounded border border-slate-200 font-mono text-slate-700 select-all">---</code>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- بطاقة توضيحية للفرق بين أنواع الحفظ (مخصصة للشرح) -->
+        <section class="mb-8 bg-gradient-to-l from-slate-900 to-slate-800 text-white rounded-2xl p-6 shadow-lg">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+                <div>
+                    <span class="bg-amber-500/20 text-amber-300 text-xs font-bold px-3 py-1 rounded-full border border-amber-500/30">وضع الشرح التفاعلي</span>
+                    <h2 class="text-lg sm:text-xl font-bold mt-2">كيف يختلف حفظ البيانات في Firebase Firestore؟</h2>
+                </div>
+                <div class="text-xs text-slate-300 bg-white/10 px-3 py-2 rounded-xl">
+                    المشروع المتصل: <span class="font-mono text-amber-300 font-bold">first-6be45</span>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div class="bg-white/5 border border-white/10 rounded-xl p-4">
+                    <div class="flex items-center gap-2 font-bold text-emerald-400 mb-1">
+                        <span>🌍 1. التخزين العام (Public Collection)</span>
+                    </div>
+                    <p class="text-slate-300 text-xs leading-relaxed">
+                        يتم حفظ المستندات في مسار مشترك يمكن لجميع المستخدمين قراءته والتفاعل معه في الوقت الفعلي (مناسب للمنتديات، المنتجات العامة، أو الدردشة الجماعية).
+                    </p>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-xl p-4">
+                    <div class="flex items-center gap-2 font-bold text-sky-400 mb-1">
+                        <span>🔒 2. التخزين الخاص (Private User Collection)</span>
+                    </div>
+                    <p class="text-slate-300 text-xs leading-relaxed">
+                        يتم ربط البيانات بمعرّف المستخدم <code class="text-amber-300 font-mono">userId</code> بحيث لا يراها إلا صاحب الحساب فقط (مناسب للملاحظات الشخصية، سلة المشتريات، والإعدادات).
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- الشبكة الرئيسية: نموذج الإضافة + عرض البيانات -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- العمود الأيمن: نموذج إرسال البيانات وشرح الكود (5 أعمدة) -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- بطاقة إضافة بيانات جديدة -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                    <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center font-bold">+</span>
+                        إضافة مستند جديد (Document)
+                    </h3>
+
+                    <form id="data-form" class="space-y-4">
+                        <!-- اختيار نوع التخزين -->
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">اختر نطاق الحفظ (المسار):</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="storageScope" value="public" checked class="peer sr-only">
+                                    <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50/50 transition text-center">
+                                        <div class="font-bold text-sm text-slate-800">🌍 بيانات عامة</div>
+                                        <div class="text-[11px] text-slate-500 mt-0.5">متاحة للجميع</div>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="storageScope" value="private" class="peer sr-only">
+                                    <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-sky-500 peer-checked:bg-sky-50/50 transition text-center">
+                                        <div class="font-bold text-sm text-slate-800">🔒 بيانات خاصة</div>
+                                        <div class="text-[11px] text-slate-500 mt-0.5">لحسابك فقط</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- العنوان أو الاسم -->
+                        <div>
+                            <label for="item-title" class="block text-sm font-bold text-slate-700 mb-1">عنوان البيان (String)</label>
+                            <input type="text" id="item-title" required placeholder="مثال: تجربة حفظ طالب جديد"
+                                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition text-sm">
+                        </div>
+
+                        <!-- التصنيف والرقم (لإظهار أنواع البيانات المختلفة في JSON) -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="item-category" class="block text-sm font-bold text-slate-700 mb-1">التصنيف (Tag)</label>
+                                <select id="item-category" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none text-sm bg-white">
+                                    <option value="تجريبي">تجريبي</option>
+                                    <option value="مهم">مهم</option>
+                                    <option value="دراسي">دراسي</option>
+                                    <option value="برمجي">برمجي</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="item-priority" class="block text-sm font-bold text-slate-700 mb-1">قيمة رقمية (Number)</label>
+                                <input type="number" id="item-priority" value="100" min="1" max="9999"
+                                    class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none text-sm">
+                            </div>
+                        </div>
+
+                        <!-- التفاصيل -->
+                        <div>
+                            <label for="item-details" class="block text-sm font-bold text-slate-700 mb-1">المحتوى أو الملاحظات</label>
+                            <textarea id="item-details" rows="2" required placeholder="اكتب أي نص ليتم تخزينه داخل المستند في السحابة..."
+                                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition text-sm"></textarea>
+                        </div>
+
+                        <!-- زر الحفظ -->
+                        <button type="submit" id="submit-btn"
+                            class="w-full bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-slate-900 font-extrabold py-3 px-4 rounded-xl shadow-md shadow-amber-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
+                            <span>حفظ البيانات في Firebase الآن</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- بطاقة المعاينة البرمجية الحية (للمساعدة في الشرح) -->
+                <div class="bg-slate-900 text-slate-100 rounded-2xl p-5 shadow-md border border-slate-800">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            معاينة شكل الكود والمسار الفعلي
+                        </span>
+                        <button id="copy-code-btn" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">
+                            نسخ الكود
+                        </button>
+                    </div>
+                    <pre id="live-code-preview" dir="ltr" class="text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed bg-slate-950/60 p-3.5 rounded-xl border border-slate-800"></pre>
+                </div>
+
+            </div>
+
+            <!-- العمود الأيسر: عرض البيانات الحية وسجل العمليات (7 أعمدة) -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- قسم البيانات المحفوظة -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-4 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">البيانات المسترجعة لحظياً (Real-time Sync)</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">أي تغيير في قاعدة البيانات يظهر هنا فوراً بدون إعادة تحميل الصفحة</p>
+                        </div>
+
+                        <!-- أزرار التبديل بين عرض العام والخاص -->
+                        <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 w-full sm:w-auto">
+                            <button id="tab-public" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">
+                                🌍 العامة (<span id="public-count">0</span>)
+                            </button>
+                            <button id="tab-private" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                                🔒 الخاصة (<span id="private-count">0</span>)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- حاوية قائمة المستندات -->
+                    <div id="records-container" class="space-y-3 min-h-[260px]">
+                        <!-- حالة التحميل الافتراضية -->
+                        <div class="flex flex-col items-center justify-center py-12 text-slate-400">
+                            <div class="w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+                            <p class="text-sm font-semibold">جاري جلب البيانات من سحابة Firebase...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- سجل العمليات (Console Log للشرح) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex justify-between items-center mb-3">
+                        <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <span>📋 سجل العمليات البرمجية (Live Event Log)</span>
+                        </h4>
+                        <button id="clear-logs-btn" class="text-xs text-slate-400 hover:text-red-500 transition">مسح السجل</button>
+                    </div>
+                    <div id="activity-log" class="bg-slate-50 rounded-xl p-3 border border-slate-200 h-36 overflow-y-auto space-y-2 text-xs font-mono">
+                        <div class="text-slate-400">// ستظهر هنا تفاصيل كل عملية إضافة أو تعديل أو حذف تقوم بها...</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- صندوق رسائل الإشعارات (بديل عن alert) -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+    <!-- نافذة تعديل المستند (Modal) -->
+    <div id="edit-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <h3 class="text-lg font-bold text-slate-900 mb-4">تعديل المستند (updateDoc)</h3>
+            <form id="edit-form" class="space-y-4">
+                <input type="hidden" id="edit-doc-id">
+                <input type="hidden" id="edit-doc-scope">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">العنوان</label>
+                    <input type="text" id="edit-title" required class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">القيمة الرقمية</label>
+                    <input type="number" id="edit-priority" required class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">المحتوى</label>
+                    <textarea id="edit-details" rows="3" required class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none text-sm"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" id="close-modal-btn" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">إلغاء</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-900 transition">حفظ التعديلات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- كود الربط الفعلي مع Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, collection, addDoc, onSnapshot, 
+            doc, updateDoc, deleteDoc, serverTimestamp 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // إعدادات مشروع Firebase الخاصة بك مع دعم التهيئة التلقائية للبيئة
+        const userProvidedConfig = {
+            apiKey: "AIzaSyAwKx9Hiz_Yxr4O6SmsVGPUUXrvIHK1fXo",
+            authDomain: "first-6be45.firebaseapp.com",
+            projectId: "first-6be45",
+            storageBucket: "first-6be45.firebasestorage.app",
+            messagingSenderId: "1093530575605",
+            appId: "1:1093530575605:web:82dfc54c34222417479bbc",
+            measurementId: "G-S63DJWFQ0J"
+        };
+
+        const firebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config) 
+            : userProvidedConfig;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'first-6be45-demo';
+
+        // تهيئة التطبيق والخدمات
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // متغيرات حالة التطبيق
+        let currentUser = null;
+        let currentTab = 'public'; // 'public' أو 'private'
+        let publicRecords = [];
+        let privateRecords = [];
+
+        // عناصر الواجهة
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+        const userIdDisplay = document.getElementById('user-id-display');
+        const dataForm = document.getElementById('data-form');
+        const recordsContainer = document.getElementById('records-container');
+        const activityLog = document.getElementById('activity-log');
+        const liveCodePreview = document.getElementById('live-code-preview');
+        const tabPublic = document.getElementById('tab-public');
+        const tabPrivate = document.getElementById('tab-private');
+        const publicCount = document.getElementById('public-count');
+        const privateCount = document.getElementById('private-count');
+
+        // دالة عرض الإشعارات الأنيقة
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                error: 'bg-red-600 text-white border-red-700',
+                info: 'bg-slate-800 text-white border-slate-700'
+            };
+            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg border text-xs font-bold flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️'}</span><span>${message}</span>`;
+            
+            const container = document.getElementById('toast-container');
+            container.appendChild(toast);
+            
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // دالة إضافة سطر إلى سجل العمليات للشرح
+        function addLog(action, path, details = '') {
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            const entry = document.createElement('div');
+            entry.className = 'p-2 rounded-lg bg-white border border-slate-200/80 text-slate-700';
+            entry.innerHTML = `
+                <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                    <span class="font-bold text-amber-600">${action}</span>
+                    <span>${time}</span>
+                </div>
+                <div class="text-[11px] text-slate-600 truncate" dir="ltr">${path}</div>
+                ${details ? `<div class="text-[11px] text-slate-800 mt-0.5 font-sans">${details}</div>` : ''}
+            `;
+            activityLog.prepend(entry);
+        }
+
+        // تحديث معاينة الكود البرمجي بناءً على مدخلات المستخدم
+        function updateCodePreview() {
+            const scope = document.querySelector('input[name="storageScope"]:checked').value;
+            const title = document.getElementById('item-title').value || "عنوان تجريبي";
+            const category = document.getElementById('item-category').value;
+            const priority = Number(document.getElementById('item-priority').value) || 100;
+            const uid = currentUser ? currentUser.uid : "USER_UID";
+
+            const pathCode = scope === 'public'
+                ? `collection(db, 'artifacts', '${appId}', 'public', 'data', 'demo_items')`
+                : `collection(db, 'artifacts', '${appId}', 'users', '${uid}', 'private_items')`;
+
+            liveCodePreview.textContent = `// مسار التخزين المختار (${scope === 'public' ? 'عام' : 'خاص'}):
+const colRef = ${pathCode};
+
+// تنفيذ أمر الإضافة إلى Firestore:
+await addDoc(colRef, {
+  title: "${title}",
+  category: "${category}",
+  priority: ${priority},
+  createdBy: "${uid}",
+  createdAt: serverTimestamp()
+});`;
+        }
+
+        // الاستماع لتغييرات الحقول لتحديث الكود مباشرة
+        dataForm.addEventListener('input', updateCodePreview);
+
+        // تسجيل الدخول والمصادقة أولاً قبل أي عملية Firestore
+        async function initAuthAndListeners() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Auth Error:", error);
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500';
+                statusText.textContent = 'فشل الاتصال بالمصادقة';
+                showToast('حدث خطأ في المصادقة: ' + error.message, 'error');
+            }
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) return;
+            currentUser = user;
+            
+            // تحديث شريط الحالة
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+            statusText.textContent = 'متصل بالسحابة (Online)';
+            userIdDisplay.textContent = user.uid;
+
+            updateCodePreview();
+            addLog('AUTH_SUCCESS', `UID: ${user.uid}`, 'تم تسجيل الدخول بنجاح وتفعيل الاستماع اللحظي');
+
+            // 1. الاستماع للبيانات العامة (Public Collection)
+            const publicColRef = collection(db, 'artifacts', appId, 'public', 'data', 'demo_items');
+            onSnapshot(publicColRef, (snapshot) => {
+                publicRecords = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                // ترتيب البيانات في الذاكرة حسب الأحدث
+                publicRecords.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                publicCount.textContent = publicRecords.length;
+                if (currentTab === 'public') renderRecords();
+            }, (error) => {
+                console.error("Public Snapshot Error:", error);
+                addLog('ERROR_PUBLIC', 'public/data/demo_items', error.message);
+            });
+
+            // 2. الاستماع للبيانات الخاصة بالمستخدم (Private Collection)
+            const privateColRef = collection(db, 'artifacts', appId, 'users', user.uid, 'private_items');
+            onSnapshot(privateColRef, (snapshot) => {
+                privateRecords = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                privateRecords.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                privateCount.textContent = privateRecords.length;
+                if (currentTab === 'private') renderRecords();
+            }, (error) => {
+                console.error("Private Snapshot Error:", error);
+                addLog('ERROR_PRIVATE', `users/${user.uid}/private_items`, error.message);
+            });
+        });
+
+        // إرسال البيانات وحفظها في Firestore
+        dataForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) {
+                showToast('يرجى الانتظار حتى يكتمل الاتصال بقاعدة البيانات', 'error');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-60');
+
+            const scope = document.querySelector('input[name="storageScope"]:checked').value;
+            const title = document.getElementById('item-title').value.trim();
+            const category = document.getElementById('item-category').value;
+            const priority = Number(document.getElementById('item-priority').value);
+            const details = document.getElementById('item-details').value.trim();
+
+            try {
+                const targetCol = scope === 'public'
+                    ? collection(db, 'artifacts', appId, 'public', 'data', 'demo_items')
+                    : collection(db, 'artifacts', appId, 'users', currentUser.uid, 'private_items');
+
+                const pathStr = scope === 'public'
+                    ? `artifacts/${appId}/public/data/demo_items`
+                    : `artifacts/${appId}/users/${currentUser.uid}/private_items`;
+
+                const docRef = await addDoc(targetCol, {
+                    title,
+                    category,
+                    priority,
+                    details,
+                    scope,
+                    createdBy: currentUser.uid,
+                    createdAtMs: Date.now(),
+                    createdAt: serverTimestamp()
+                });
+
+                addLog('ADD_DOC (حفظ)', `${pathStr}/${docRef.id}`, `تم حفظ "${title}" بنجاح`);
+                showToast(`تم حفظ المستند في القسم ${scope === 'public' ? 'العام' : 'الخاص'} بنجاح!`);
+
+                // التبديل التلقائي للتبويب الذي تم الحفظ فيه لرؤية النتيجة فوراً
+                switchTab(scope);
+                
+                // تفريغ الحقول النصية
+                document.getElementById('item-title').value = '';
+                document.getElementById('item-details').value = '';
+                updateCodePreview();
+
+            } catch (error) {
+                console.error("Add Error:", error);
+                showToast('فشل حفظ البيانات: ' + error.message, 'error');
+                addLog('ERROR_SAVE', scope, error.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-60');
+            }
+        });
+
+        // عرض البطاقات في الواجهة
+        function renderRecords() {
+            const list = currentTab === 'public' ? publicRecords : privateRecords;
+
+            if (list.length === 0) {
+                recordsContainer.innerHTML = `
+                    <div class="text-center py-12 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                        <div class="text-3xl mb-2">${currentTab === 'public' ? '🌍' : '🔒'}</div>
+                        <h4 class="font-bold text-slate-700 text-sm">لا توجد مستندات محفوظة في القسم ${currentTab === 'public' ? 'العام' : 'الخاص'} بعد</h4>
+                        <p class="text-xs text-slate-500 mt-1">استخدم النموذج المجاور لإضافة أول مستند وتجربة الحفظ السحابي</p>
+                    </div>
+                `;
+                return;
+            }
+
+            recordsContainer.innerHTML = list.map(item => {
+                const dateStr = item.createdAtMs 
+                    ? new Date(item.createdAtMs).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                    : 'الآن';
+                const isOwner = currentUser && item.createdBy === currentUser.uid;
+
+                return `
+                    <div class="p-4 rounded-xl border border-slate-200 hover:border-amber-300 bg-slate-50/50 hover:bg-white transition shadow-2xs group">
+                        <div class="flex justify-between items-start gap-3">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2 py-0.5 text-[11px] font-bold rounded-md ${currentTab === 'public' ? 'bg-emerald-100 text-emerald-700' : 'bg-sky-100 text-sky-700'}">
+                                        ${item.category || 'عام'}
+                                    </span>
+                                    <span class="px-2 py-0.5 text-[11px] font-mono font-bold rounded-md bg-amber-100 text-amber-800">
+                                        #${item.priority ?? 0}
+                                    </span>
+                                    <h4 class="font-bold text-slate-900 text-sm">${escapeHTML(item.title)}</h4>
+                                </div>
+                                <p class="text-xs text-slate-600 leading-relaxed">${escapeHTML(item.details)}</p>
+                            </div>
+
+                            <!-- أزرار التعديل والحذف -->
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button onclick="window.openEditModal('${item.id}', '${currentTab}')" title="تعديل المستند"
+                                    class="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                </button>
+                                <button onclick="window.deleteRecord('${item.id}', '${currentTab}')" title="حذف المستند"
+                                    class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- شريط البيانات الوصفية للمستند (Document ID & Metadata) -->
+                        <div class="mt-3 pt-2.5 border-t border-slate-200/60 flex flex-wrap justify-between items-center gap-2 text-[11px] text-slate-400">
+                            <div class="flex items-center gap-1.5">
+                                <span>معرّف المستند (Doc ID):</span>
+                                <code class="font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">${item.id}</code>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${isOwner ? '<span class="text-emerald-600 font-semibold">• أُنشئ بواسطتك</span>' : ''}
+                                <span>🕒 ${dateStr}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // حماية النصوص من حقن HTML
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        }
+
+        // التبديل بين التبويبات
+        function switchTab(tab) {
+            currentTab = tab;
+            if (tab === 'public') {
+                tabPublic.className = 'flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+                tabPrivate.className = 'flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+            } else {
+                tabPrivate.className = 'flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+                tabPublic.className = 'flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+            }
+            renderRecords();
+        }
+
+        tabPublic.addEventListener('click', () => switchTab('public'));
+        tabPrivate.addEventListener('click', () => switchTab('private'));
+
+        // حذف مستند
+        window.deleteRecord = async (docId, scope) => {
+            if (!currentUser) return;
+            try {
+                const docRef = scope === 'public'
+                    ? doc(db, 'artifacts', appId, 'public', 'data', 'demo_items', docId)
+                    : doc(db, 'artifacts', appId, 'users', currentUser.uid, 'private_items', docId);
+
+                await deleteDoc(docRef);
+                addLog('DELETE_DOC (حذف)', `${scope}/${docId}`, 'تم حذف المستند من قاعدة البيانات');
+                showToast('تم حذف المستند بنجاح', 'info');
+            } catch (error) {
+                showToast('خطأ أثناء الحذف: ' + error.message, 'error');
+            }
+        };
+
+        // فتح نافذة التعديل
+        const editModal = document.getElementById('edit-modal');
+        window.openEditModal = (docId, scope) => {
+            const list = scope === 'public' ? publicRecords : privateRecords;
+            const item = list.find(i => i.id === docId);
+            if (!item) return;
+
+            document.getElementById('edit-doc-id').value = docId;
+            document.getElementById('edit-doc-scope').value = scope;
+            document.getElementById('edit-title').value = item.title;
+            document.getElementById('edit-priority').value = item.priority ?? 100;
+            document.getElementById('edit-details').value = item.details;
+
+            editModal.classList.remove('hidden');
+            editModal.classList.add('flex');
+        };
+
+        document.getElementById('close-modal-btn').addEventListener('click', () => {
+            editModal.classList.add('hidden');
+            editModal.classList.remove('flex');
+        });
+
+        // حفظ التعديلات
+        document.getElementById('edit-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const docId = document.getElementById('edit-doc-id').value;
+            const scope = document.getElementById('edit-doc-scope').value;
+            const title = document.getElementById('edit-title').value.trim();
+            const priority = Number(document.getElementById('edit-priority').value);
+            const details = document.getElementById('edit-details').value.trim();
+
+            try {
+                const docRef = scope === 'public'
+                    ? doc(db, 'artifacts', appId, 'public', 'data', 'demo_items', docId)
+                    : doc(db, 'artifacts', appId, 'users', currentUser.uid, 'private_items', docId);
+
+                await updateDoc(docRef, { title, priority, details });
+                
+                addLog('UPDATE_DOC (تعديل)', `${scope}/${docId}`, `تم تحديث البيانات إلى "${title}"`);
+                showToast('تم تحديث المستند بنجاح!');
+                
+                editModal.classList.add('hidden');
+                editModal.classList.remove('flex');
+            } catch (error) {
+                showToast('خطأ أثناء التعديل: ' + error.message, 'error');
+            }
+        });
+
+        // نسخ الكود المعاين
+        document.getElementById('copy-code-btn').addEventListener('click', () => {
+            const textArea = document.createElement('textarea');
+            textArea.value = liveCodePreview.textContent;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            showToast('تم نسخ الكود البرمجي إلى الحافظة', 'info');
+        });
+
+        // مسح سجل العمليات
+        document.getElementById('clear-logs-btn').addEventListener('click', () => {
+            activityLog.innerHTML = '<div class="text-slate-400">// تم مسح السجل...</div>';
+        });
+
+        // بدء التشغيل
+        initAuthAndListeners();
+    </script>
+</body>
+</html>
